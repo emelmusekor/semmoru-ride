@@ -110,6 +110,10 @@ body.night #hudTL .title{color:#ffe7a8}body.night .stat small{color:#c9c2ad}body
 body.loading .ld{display:block}
 .ld i{position:absolute;inset:0 auto 0 0;width:3%;background:linear-gradient(90deg,#ffd23f,#ffb000);border-radius:15px;transition:width .25s}
 .ld span{position:relative;display:block;text-align:center;line-height:30px;font-size:15px;font-weight:700;color:var(--ink)}
+.ld::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);animation:ldGo 1.5s linear infinite;will-change:transform}
+body:not(.loading) .ld::after{animation:none}
+@keyframes ldGo{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+@media (prefers-reduced-motion:reduce){.ld::after{display:none}}
 body.loading .choose .big{opacity:.55}body.loading .choose .big.want{opacity:1;outline:3px solid #ffd23f}
 .big{text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .stat small{font-size:12px;max-width:52px;color:#3d4a60}.kicker,.mpt small,.keys,.best{color:#3d4a60}.mpt small{font-size:13px}
