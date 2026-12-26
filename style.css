@@ -7,10 +7,6 @@ button{font-family:var(--disp);cursor:pointer}
 body.pre .hud{display:none!important}
 .hidden{display:none!important}
 
-#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#22396b,#0b1428);color:#fff;font-family:var(--disp);font-size:22px;z-index:50;transition:opacity .6s}
-#loading.gone{opacity:0;pointer-events:none}
-.ld-star{font-size:56px;color:var(--gold);animation:spin 2.4s linear infinite;text-shadow:0 0 24px #ffd23f}
-@keyframes spin{to{transform:rotate(360deg)}}
 
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;background:rgba(8,16,34,.35);backdrop-filter:blur(2px)}
 .panel{background:var(--glass);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.75);border-radius:22px;box-shadow:var(--shadow);padding:28px 32px;max-width:640px;width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto}
@@ -108,3 +104,28 @@ body.night #hudTL .title{color:#ffe7a8}body.night .stat small{color:#c9c2ad}body
 .mpr{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid rgba(0,0,0,.06);font-weight:700}.mpr small{flex:1;color:var(--sub);font-weight:500;text-align:right}
 .mpr .dot{width:12px;height:12px;border-radius:50%;flex:none}.mpr button{border:0;border-radius:8px;background:#7048e8;color:#fff;padding:4px 10px;font-size:13px}
 .mpemo{display:flex;gap:6px;margin-top:8px}.mpemo button{flex:1;border:0;border-radius:10px;background:#fff;font-size:20px;padding:4px 0}.mpk{font-size:11px;color:var(--sub);margin-top:4px;text-align:center}
+
+/* ---- v5: 준비 막대, 배달 시간, 터치 단추 ---- */
+.ld{display:none;position:relative;height:30px;border-radius:15px;background:rgba(24,48,90,.12);overflow:hidden;margin:0 0 12px}
+body.loading .ld{display:block}
+.ld i{position:absolute;inset:0 auto 0 0;width:3%;background:linear-gradient(90deg,#ffd23f,#ffb000);border-radius:15px;transition:width .25s}
+.ld span{position:relative;display:block;text-align:center;line-height:30px;font-size:15px;font-weight:700;color:var(--ink)}
+body.loading .choose .big{opacity:.55}body.loading .choose .big.want{opacity:1;outline:3px solid #ffd23f}
+.big{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.stat small{font-size:12px;max-width:52px;color:#3d4a60}.kicker,.mpt small,.keys,.best{color:#3d4a60}.mpt small{font-size:13px}
+#stamps .st{color:#4d5870}#credit{font-size:12px}
+#rTime.late{background:#ffe3e3;border-color:#e03131}#rTime.late b{color:#c92a2a}
+#endRank{font-size:46px;letter-spacing:6px;color:#e08a00;line-height:1.1}
+#tools button{height:44px}#mpList,.mpk{font-size:14px}.mpk{font-size:12px}
+.helpl .tc{display:none}body.mobile .helpl .tc{display:list-item}body.mobile .helpl .dk{display:none}
+#tools button{white-space:nowrap}.panel.map{max-width:min(82vh,92vw)}
+#mapClose{margin-left:10px;border:0;border-radius:10px;background:#18305a;color:#fff;font-size:16px;padding:9px 20px}.mapnote{font-size:15px;color:#3d4a60}
+.keysM{display:none;font-size:15px;line-height:1.6;color:#3d4a60}
+body.mobile .keys{display:none}body.mobile .keysM{display:block}
+body.mobile #joy{touch-action:none}
+body.mobile #tbtns{display:grid;grid-template-columns:repeat(2,76px);bottom:218px;right:14px}
+#tbtns button{width:76px;height:60px;touch-action:none}
+@media (max-width:700px){#hudTL .title{display:none}#hudTL{padding:6px 12px;top:62px}#hudTR{left:8px;right:8px;top:8px;gap:6px;justify-content:space-between}.stat{padding:5px 8px;flex:1;justify-content:center}.stat b{font-size:20px}#spd{display:none}#hudTR #rTime small{display:none}
+ #toast{top:112px;white-space:normal;width:max-content;max-width:92vw;text-align:center;font-size:17px}#guide{top:66px;right:8px}#mpChip{top:160px}#mpList{top:206px}
+ #tools{gap:4px;padding:5px;max-width:calc(100vw - 12px)}#tools button{width:38px;font-size:17px}#tools #bFull,#tools #bPaint{display:none}#tools button.end{padding:0 8px;font-size:15px}.panel{padding:20px 18px}.big{min-width:96px;font-size:18px;padding:13px 8px}}
+@media (max-height:520px){body.mobile #mini{width:96px;height:96px;bottom:66px}body.mobile #tbtns{bottom:66px;right:122px}#joy{bottom:66px}}
