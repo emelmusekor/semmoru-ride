@@ -15,8 +15,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>
-<link rel="modulepreload" href="game.js?v=7">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="modulepreload" href="game.js?v=8">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="pre loading">
 <div id="view"></div>
@@ -65,6 +65,7 @@
 <div class="hud" id="guide"><span id="guideArrow"><svg viewBox="0 0 20 24" width="17" height="21" aria-hidden="true"><path d="M10 1l8.5 21L10 17 1.5 22z" fill="#18305a"/></svg></span><span id="guideText"></span></div>
 <canvas class="hud" id="mini" width="200" height="200"></canvas>
 <div class="hud" id="tools">
+  <button id="bMp" title="함께 타기 · 반 코드 바꾸기">👥</button>
   <button id="bMode" title="낮·밤 (N)">☾</button>
   <button id="bMusic" title="음악">♪</button>
   <button id="bView" title="시점 (V)">👁</button>
@@ -129,6 +130,6 @@
 <script src="mapdata.js"></script>
 <script src="shops.js"></script>
 <script src="quiz.js"></script>
-<script type="module" src="game.js?v=7"></script>
+<script type="module" src="game.js?v=8"></script>
 </body>
 </html>

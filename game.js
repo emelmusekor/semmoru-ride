@@ -1757,10 +1757,25 @@ const MP = (() => {
     if (!$('mpList').classList.contains('hidden')) list();
   }
   function list() {
-    const L = $('mpList'), arr = live().sort((a, b) => a.st.n - b.st.n);
+    const L = $('mpList'), arr = live().sort((a, b) => a.st.n - b.st.n), m = S.me || {};
+    const form = `<div class="mpform"><div class="mpft">${S.me ? '반 코드 바꾸기' : '👥 함께 타기 들어가기'}</div><div class="mpf"><input id="mpCode2" maxlength="8" placeholder="반 코드" value="${m.code || $('mpCode').value || ''}"><input id="mpNum2" type="number" min="1" max="99" placeholder="번호" value="${m.num || $('mpNum').value || ''}"><input id="mpName2" maxlength="8" placeholder="이름" value="${m.nick || $('mpName').value || ''}"></div><div class="mpbtns"><button id="mpGo">${S.me ? '이 코드로 바꾸기' : '들어가기'}</button>${S.me ? '<button id="mpSolo" class="g">혼자 타기</button>' : ''}<button id="mpX" class="g">닫기</button></div></div>`;
+    if (!S.me) { L.innerHTML = form; wireForm(L); return; }
     L.innerHTML = `<div class="mph">반 <b>${S.me.code}</b> · 나: ${S.me.num}. ${S.me.nick}</div>` + (arr.length ? arr.map(p => `<div class="mpr"><span class="dot" style="background:#${SHIRTS[p.st.n % SHIRTS.length].toString(16).padStart(6, '0')}"></span>${p.st.n}. ${p.st.k}<small>${p.has ? (p.ins ? '학교 안 ' + p.ins + '층' : placeOf(p)) : '…'}</small><button data-id="${p.id}">가기</button></div>`).join('') : '<div class="mpe">아직 아무도 없어요. 친구에게 반 코드를 알려 주세요.</div>') + `<div class="mpemo">${EMO.map((e, i) => `<button data-e="${i}" title="${e[1]}">${e[0]}</button>`).join('')}</div><div class="mpk">숫자 1~6: 이모티콘 · Q: 벨</div>`;
     L.querySelectorAll('button[data-id]').forEach(b => b.onclick = () => goTo(b.dataset.id));
     L.querySelectorAll('button[data-e]').forEach(b => b.onclick = () => emote(+b.dataset.e));
+    L.insertAdjacentHTML('beforeend', form); wireForm(L);
+  }
+  function wireForm(L) {
+    const go = () => {
+      const code = ($('mpCode2').value || '').toUpperCase().replace(/[^A-Z0-9가-힣]/g, '').slice(0, 8), n = parseInt($('mpNum2').value, 10), nick = ($('mpName2').value || '').trim().slice(0, 8);
+      if (code.length < 3) { toast('반 코드는 3글자 이상이에요'); return; } if (!(n >= 1 && n <= 99)) { toast('번호를 1~99로 넣어 주세요'); return; } if (!nick) { toast('이름을 넣어 주세요'); return; }
+      if (S.me && S.me.code === code && S.me.num === n && S.me.nick === nick) { toast('지금과 같은 코드예요'); return; }
+      $('mpCode').value = code; $('mpNum').value = n; $('mpName').value = nick; try { localStorage.setItem('semmoru_mp', JSON.stringify({ code, n, nick })); } catch (e) { }
+      rejoin({ code, num: n, nick }); L.classList.add('hidden');
+    };
+    $('mpGo').onclick = go; ['mpCode2', 'mpNum2', 'mpName2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
+    if ($('mpSolo')) $('mpSolo').onclick = () => { rejoin(null); L.classList.add('hidden'); };
+    $('mpX').onclick = () => L.classList.add('hidden');
   }
   function placeOf(p) { const nr = nearestRoad(p.x, p.z, r => !!r.name); if (inSchoolLot(p.x, p.z)) return '샘모루초'; return nr && nr.d < 40 ? nr.r.name : '동네'; }
   // ---- 매 프레임
@@ -1792,8 +1807,15 @@ const MP = (() => {
     }
   }
   function friends() { return live().filter(p => p.has); }
-  return { start, update, emote, bell, list, friends, sameSpace, get on() { return !!S.me; }, SHIRTS, debug: () => ({ status: S.status, strat: STRATS[S.si], peers: live().map(p => [p.st.n, p.st.k, p.has, p.ins]) }) };
+  function rejoin(me) {
+    leave(); S.si = 0;
+    if (!me) { S.me = null; setStatus('off'); $('mpChip').classList.add('hidden'); toast('혼자 타기로 바꿨어요'); return; }
+    const was = !!S.me; S.me = me; $('mpChip').classList.remove('hidden'); connect();
+    toast(`👥 반 코드 ${me.code} 로 ${was ? '바꿨어요' : '들어왔어요'}. 친구를 찾는 데 30초쯤 걸려요`, 3.5);
+  }
+  return { start, rejoin, me: () => S.me, update, emote, bell, list, friends, sameSpace, get on() { return !!S.me; }, SHIRTS, debug: () => ({ status: S.status, strat: STRATS[S.si], peers: live().map(p => [p.st.n, p.st.k, p.has, p.ins]) }) };
 })();
+$('bMp').onclick = () => { const L = $('mpList'); L.classList.toggle('hidden'); if (!L.classList.contains('hidden')) MP.list(); };
 $('mpChip').onclick = () => { const L = $('mpList'); L.classList.toggle('hidden'); if (!L.classList.contains('hidden')) MP.list(); };
 
 

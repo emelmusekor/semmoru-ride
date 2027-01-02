@@ -138,3 +138,7 @@ body.mobile #tbtns{display:grid;grid-template-columns:repeat(2,76px);bottom:218p
 @media (pointer:coarse){.keys{display:none}.keysM{display:block}}
 @media (max-width:480px){#start .panel::after{display:none}}
 @media (max-width:700px){#tools{bottom:22px}body.mobile #mini{bottom:82px}body.mobile #tbtns{bottom:226px}#credit{left:0;right:0;bottom:3px;text-align:center;line-height:15px}}
+
+.mpform{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(112,72,232,.35)}.mpft{font-weight:800;color:#5f3dc4;margin-bottom:6px;font-size:13px}
+.mpbtns{display:flex;gap:6px;margin-top:8px}.mpbtns button{flex:1;border:0;border-radius:10px;background:#7048e8;color:#fff;font:700 14px var(--body);padding:8px 0;cursor:pointer}.mpbtns button.g{background:#e9e4f7;color:#5f3dc4;flex:.6}
+@media (max-height:520px){#hudTL .title{display:none}#hudTL{top:64px;padding:6px 12px}#tools{bottom:6px;gap:5px}#tools button{width:40px}#tools #bPaint{display:none}body.mobile #mini{bottom:74px}body.mobile #tbtns{bottom:74px;right:122px}#joy{bottom:74px}#credit{left:8px;right:auto;bottom:4px;font-size:10px;text-align:left}#mpList{top:62px;max-height:calc(100vh - 74px);z-index:30}}
