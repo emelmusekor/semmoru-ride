@@ -141,8 +141,44 @@ function waterAt(x, z) {
 }
 
 await step(0.09);
+// 조이스틱을 잡은 채 다른 손가락으로도 단추가 눌리게 (브라우저는 손가락이 하나일 때만 click 을 보내요)
+(() => {
+  const on = new Map(); let last = null, lastT = 0;
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; if (e.isPrimary) on.clear(); on.set(e.pointerId, { t: e.target, x: e.clientX, y: e.clientY, two: false }); if (on.size > 1) on.forEach(p => { p.two = true; }); }, true);
+  addEventListener('pointerup', e => {
+    const p = on.get(e.pointerId); on.delete(e.pointerId);
+    if (!p || !p.two || !p.t.closest || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 24) return;
+    const b = p.t.closest('button,a,label,summary,[role=button]'); if (!b || !b.isConnected || b.disabled) return;
+    last = b; lastT = performance.now(); b.click();
+  }, true);
+  addEventListener('pointercancel', e => on.delete(e.pointerId), true);
+  addEventListener('click', e => { if (e.isTrusted && last && performance.now() - lastT < 500 && last.contains(e.target)) { last = null; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();
 // ---------- 렌더러 ----------
-const renderer = new THREE.WebGLRenderer({ antialias: false, /* 계단 펴기는 그림 효과 앞 단계(rt)에서 해요 */ powerPreference: 'high-performance', preserveDrawingBuffer: AUTO || Q.has('shot') });
+// ---------- 그림 장치(WebGL) 돌려주기·되살리기 ----------
+// 아이패드에서는 앞 화면이 쓰던 그림 장치가 남아 있으면 새 화면이 뜨지 않을 수 있어요. 떠날 때 바로 돌려주고, 끊기면 다시 열어요
+const GLK = { bye: false, t: 0, url: null, back: null,
+  again() { // 1분에 두 번까지 저절로 다시 열고, 그래도 안 되면 알려 줘요
+    let a = [0, 0]; try { a = JSON.parse(sessionStorage.getItem('gl_retry')) || a; } catch (e) {}
+    if (Date.now() - a[0] > 60000) a = [Date.now(), 0];
+    if (a[1] < 2) { a[1]++; try { sessionStorage.setItem('gl_retry', JSON.stringify(a)); let u = ''; try { u = GLK.url ? GLK.url() : ''; } catch (e) {} setTimeout(() => { if (u) location.href = u; else location.reload(); }, 600); return; } catch (e) {} }
+    if (document.getElementById('glFail')) return;
+    const d = document.createElement('div'); d.id = 'glFail'; d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#141a33;color:#fff;font:700 19px/1.6 system-ui,"Malgun Gothic",sans-serif;text-align:center;word-break:keep-all';
+    d.innerHTML = '<p style="margin:0">3D 화면을 띄우지 못했어요.<br>다른 탭을 닫고 다시 열어 주세요.</p><button type="button" style="font:inherit;font-size:18px;min-height:48px;padding:10px 28px;border:0;border-radius:999px;background:#ffd166;color:#1d2440;cursor:pointer">다시 열기</button>';
+    d.querySelector('button').onclick = () => { try { sessionStorage.removeItem('gl_retry'); } catch (e) {} location.reload(); };
+    document.body.appendChild(d);
+  },
+  make(o) {
+    let r; try { r = new THREE.WebGLRenderer(o); if (r.getContext().isContextLost()) throw new Error('WebGL context lost'); } catch (e) { GLK.again(); throw e; }
+    const c = r.domElement;
+    c.addEventListener('webglcontextlost', () => { if (!GLK.bye) { clearTimeout(GLK.t); GLK.t = setTimeout(GLK.again, 4000); } });
+    c.addEventListener('webglcontextrestored', () => { clearTimeout(GLK.t); try { if (GLK.back) GLK.back(); } catch (e) {} });
+    addEventListener('pagehide', () => { GLK.bye = true; try { r.forceContextLoss(); r.dispose(); } catch (e) {} });
+    addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+    return r;
+  } };
+const renderer = GLK.make({ antialias: false, /* 계단 펴기는 그림 효과 앞 단계(rt)에서 해요 */ powerPreference: 'high-performance', preserveDrawingBuffer: AUTO || Q.has('shot') });
 const LV = { n: 0, last: 0, s: [], skip: 1, sum: 0 };
 try { LV.n = clamp(+localStorage.getItem('semmoru_gfx') || 0, 0, 4); } catch (e) { }
 const COARSE = matchMedia('(pointer:coarse)').matches || Q.has('mobile');
@@ -1029,7 +1065,7 @@ const ROUND = { len: 240, t: 240, on: false, hits: 0, fly: 0 }, GOALS = [12, 25,
 let RBEST = 0; try { RBEST = Math.max(0, +localStorage.getItem(RKEY) || 0); } catch (e) { }
 const rankOf = n => GOALS.filter(q => n >= q).length, rankTxt = n => '★'.repeat(rankOf(n)) + '☆'.repeat(3 - rankOf(n));
 const nextGoal = n => GOALS.find(q => n < q);
-function startRound() { Object.assign(ROUND, { t: ROUND.len, on: true, hits: 0, fly: 0 }); P.deliv = 0; P.carry = 0; for (const d of DROPS.splice(0)) scene.remove(d.m); $('rTime').classList.remove('hidden'); put('rClock', '4:00'); put('rGoal', `목표 ${GOALS[0]}개`); $('rTime').classList.remove('late'); }
+function startRound() { Object.assign(ROUND, { t: ROUND.len, on: true, hits: 0, fly: 0 }); P.deliv = 0; P.carry = 0; placeFirst(); nearO = null; for (const d of DROPS.splice(0)) scene.remove(d.m); $('rTime').classList.remove('hidden'); put('rClock', '4:00'); put('rGoal', `목표 ${GOALS[0]}개`); $('rTime').classList.remove('late'); }
 function roundTick(dt) {
   if (ROUND.fly > 0) ROUND.fly -= dt;
   if (!ROUND.on || INSIDE > 0) return; const b = Math.ceil(ROUND.t); ROUND.t -= dt; const n = Math.max(0, Math.ceil(ROUND.t));
@@ -1101,6 +1137,11 @@ for (let i = 0; i < 53; i++) {
   scene.add(m); const o = { m, sky, ph: rnd() * 6 }; ORBS.push(o);
   if (i < 35) { if (i % 5 === 0) CHAINS.push([]); const c = CHAINS[CHAINS.length - 1]; o.ch = c; c.push(o); if (c.length === 5) placeChain(c, 0); } else spawnOrb(o);
 }
+// 판을 시작할 때마다 출발한 곳 앞에 한 줄을 놓아, 타자마자 별빛을 주워 보게 해요
+function placeFirst() {
+  const st = { x: 4, z: 78, yaw: -1.48 }, fx = -Math.sin(st.yaw), fz = -Math.cos(st.yaw), side = 0;
+  CHAINS[0].forEach((o, k) => { const d = 15 + k * 5.5; o.x = st.x + fx * d - fz * side; o.z = st.z + fz * d + fx * side; o.y = elev(o.x, o.z) + 1.1; o.m.position.set(o.x, o.y, o.z); o.m.visible = o.alive = true; });
+}
 let combo = 0, comboT = 0;
 // 따라오는 별빛(들고 있는 것)
 const TRAIL = [];
@@ -1165,6 +1206,8 @@ if (MOBILE) document.body.classList.add('mobile');
   joy.addEventListener('pointermove', mv);
   const up = e => { if (e.pointerId !== id) return; id = null; TOUCH.on = false; TOUCH.x = TOUCH.y = 0; kn.style.transform = ''; };
   joy.addEventListener('pointerup', up); joy.addEventListener('pointercancel', up);
+  // 휙 밀고 놓은 바로 뒤에 누른 단추가 씹히지 않게, 끄는 자리에서는 손가락 기본 동작을 막아요
+  for (const el of [joy, renderer.domElement]) el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   for (const b of document.querySelectorAll('#tbtns button')) {
     b.addEventListener('pointerdown', e => { e.preventDefault(); const k = b.dataset.k; if (k === 'jump') jump(); if (k === 'trick') trick(); if (k === 'brake') TOUCH.brake = true; if (k === 'walk') toggleWalk(); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (b.dataset.k === 'brake') TOUCH.brake = false; });
@@ -1222,10 +1265,12 @@ const MAPC = document.createElement('canvas'); MAPC.width = MAPC.height = 1200;
   for (const b of buildings) { g.fillStyle = b.type === 'school' ? '#d39b6b' : b.type === 'apartments' ? '#b9bcc6' : '#c7beb3'; g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.beginPath(); b.p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke(); }
   g.fillStyle = '#e0c89a'; g.beginPath(); FIELD.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill();
 }
-function drawMapLabels(g, s) {
-  g.font = `700 ${Math.max(11, 13 * s)}px "Noto Sans KR",sans-serif`; g.textAlign = 'center';
-  for (const r of roads) if (r.name && (r.cls === 'primary' || r.cls === 'tertiary') && r.p.length > 1) { const m = r.p[Math.floor(r.p.length / 2)]; g.fillStyle = 'rgba(60,60,60,.85)'; g.fillText(r.name, m[0], m[1]); }
-  for (const p of PLACES) { g.fillStyle = p.got ? '#b35c00' : '#2b4d7a'; g.fillText((p.got ? '✔ ' : '') + p.short, p.x, p.z - 6); }
+// 큰 지도의 이름: 화면에서 12px 쯤으로 보이게 그리고, 먼저 쓴 이름과 겹치면 건너뛰어요 (u = 화면 1px 이 몇 m 인지)
+function drawMapLabels(g, u) {
+  const F = 12 * u, used = [[WELL.x, WELL.z - 6 * u, 16 * u, 16 * u]], seen = new Set(); g.font = `700 ${F}px "Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 3 * u; g.strokeStyle = 'rgba(255,255,255,.92)';
+  const put2 = (t, x, z, col) => { const w = g.measureText(t).width / 2 + 2 * u, h = F * 0.6; if (used.some(q => Math.abs(q[0] - x) < q[2] + w && Math.abs(q[1] - (z - F * 0.35)) < q[3] + h)) return; used.push([x, z - F * 0.35, w, h]); g.strokeText(t, x, z); g.fillStyle = col; g.fillText(t, x, z); };
+  for (const p of PLACES) if (p.x != null) put2((p.got ? '✔ ' : '') + p.short, p.x, p.z - 6 * u, p.got ? '#9a4c00' : '#1f3c66');
+  for (const r of roads) if (r.name && !seen.has(r.name) && (r.cls === 'primary' || r.cls === 'tertiary') && r.p.length > 1) { seen.add(r.name); const m = r.p[Math.floor(r.p.length / 2)]; put2(r.name, m[0], m[1], '#444'); }
 }
 function drawMini() {
   const c = $('mini'), g = c.getContext('2d'), W = c.width, s = 0.9;
@@ -1245,14 +1290,15 @@ function drawMini() {
   g.fillStyle = '#18305a'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('N', W / 2, 16);
 }
 function drawBig() {
-  const c = $('bigc'), g = c.getContext('2d'), W = c.width, s = W / 1120;
+  const c = $('bigc'), g = c.getContext('2d'), E = 1120, cw = c.clientWidth || 600, W = Math.round(cw * Math.min(2, window.devicePixelRatio || 1)), s = W / E, u = E / cw; c.width = c.height = W;
   g.save(); g.fillStyle = '#dfe6d4'; g.fillRect(0, 0, W, W); g.scale(s, s); g.translate(560, 560);
-  g.drawImage(MAPC, -600, -600); drawMapLabels(g, 1.2);
-  g.fillStyle = '#ffb000'; for (const o of ORBS) if (o.alive) { g.beginPath(); g.arc(o.x, o.z, 4, 0, 7); g.fill(); }
-  for (const q of QUIZZES) { g.fillStyle = q.done ? '#2f9e44' : '#7048e8'; g.beginPath(); g.arc(q.x, q.z, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '900 11px sans-serif'; g.fillText(q.done ? '✔' : '?', q.x, q.z + 4); }
-  for (const f of MP.friends()) { const fx = f.ins ? DOOR.x : f.x, fz = f.ins ? DOOR.z : f.z; g.fillStyle = '#' + MP.SHIRTS[f.st.n % MP.SHIRTS.length].toString(16).padStart(6, '0'); g.beginPath(); g.arc(fx, fz, 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#18305a'; g.font = '700 13px sans-serif'; g.fillText(f.st.k + (f.ins ? '(학교 안)' : ''), fx, fz - 10); }
-  g.fillStyle = '#ff8a00'; g.beginPath(); g.arc(WELL.x, WELL.z, 8, 0, 7); g.fill(); g.fillStyle = '#18305a'; g.font = '700 16px sans-serif'; g.fillText('샘', WELL.x, WELL.z - 12);
-  g.translate(P.x, P.z); g.rotate(-P.yaw); g.fillStyle = '#e63946'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -18); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.fill(); g.stroke();
+  g.drawImage(MAPC, -600, -600);
+  g.fillStyle = '#ffb000'; g.strokeStyle = 'rgba(120,70,0,.7)'; g.lineWidth = u; for (const o of ORBS) if (o.alive && !o.sky) { g.beginPath(); g.arc(o.x, o.z, 3 * u, 0, 7); g.fill(); g.stroke(); }
+  g.textAlign = 'center'; for (const q of QUIZZES) { g.fillStyle = q.done ? '#2f9e44' : '#7048e8'; g.beginPath(); g.arc(q.x, q.z, 6 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `900 ${9.5 * u}px sans-serif`; g.fillText(q.done ? '✔' : '?', q.x, q.z + 3.4 * u); }
+  drawMapLabels(g, u);
+  for (const f of MP.friends()) { const fx = f.ins ? DOOR.x : f.x, fz = f.ins ? DOOR.z : f.z; g.fillStyle = '#' + MP.SHIRTS[f.st.n % MP.SHIRTS.length].toString(16).padStart(6, '0'); g.beginPath(); g.arc(fx, fz, 6 * u, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.stroke(); g.fillStyle = '#18305a'; g.font = `700 ${12 * u}px sans-serif`; g.fillText(f.st.k + (f.ins ? '(학교 안)' : ''), fx, fz - 9 * u); }
+  g.fillStyle = '#ff8a00'; g.strokeStyle = '#fff'; g.lineWidth = 2 * u; g.beginPath(); g.arc(WELL.x, WELL.z, 7 * u, 0, 7); g.fill(); g.stroke(); g.lineWidth = 3 * u; g.font = `700 ${14 * u}px sans-serif`; g.strokeText('샘', WELL.x, WELL.z - 10 * u); g.fillStyle = '#b34700'; g.fillText('샘', WELL.x, WELL.z - 10 * u);
+  g.translate(P.x, P.z); g.rotate(-P.yaw); g.scale(0.8 * u, 0.8 * u); g.fillStyle = '#e63946'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -15); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.stroke();
   g.restore();
 }
 function toggleMap() { if (INSIDE) { toast('학교 안에서는 오른쪽 아래 평면도를 보세요'); return; } const m = $('bigmap'); m.classList.toggle('hidden'); if (!m.classList.contains('hidden')) drawBig(); }
@@ -1829,7 +1875,7 @@ function updateOrbs(dt, t) {
     if (d < 2.1 && dy < 2.4) {
       o.alive = false; o.m.visible = false; P.carry += o.sky ? 3 : 1; combo = t - comboT < 2.2 ? Math.min(combo + 1, 9) : 0; comboT = t; sfx('orb', combo); burst(o.x, o.m.position.y, o.z, 10, o.sky ? 0x9fdcff : 0xffd75a);
       if (o.sky) toast('하늘 별빛! ✦ ×3');
-      if (!o.ch) setTimeout(() => spawnOrb(o, 60), 9000); else if (o.ch.every(q => !q.alive)) setTimeout(() => placeChain(o.ch, 70), 5000);
+      if (!o.ch) setTimeout(() => spawnOrb(o, 60), 9000); else if (o.ch.every(q => !q.alive)) setTimeout(() => { if (o.ch.every(q => !q.alive)) placeChain(o.ch, 70); }, 5000);
     }
   }
   // 샘에 담기
@@ -1842,6 +1888,13 @@ function updateOrbs(dt, t) {
   TRAIL.forEach((m, i) => { const show = i < Math.min(P.carry, TRAIL.length); m.visible = show; if (!show) return; const q = trailPts[Math.min(trailPts.length - 1, 4 + i * 3)]; m.position.set(q[0], q[1] + Math.sin(t * 3 + i) * 0.15, q[2]); m.rotation.y += dt * 3; });
 }
 const PUT = {}; function put(id, v) { if (PUT[id] !== v) { PUT[id] = v; $(id).textContent = v; } }
+const inSchool = (x, z) => !!school && inPoly(x, z, school.p);
+let nearO = null; // 가리키던 별빛은 훨씬 가까운 것이 생기기 전에는 바꾸지 않아요(화살표가 왔다 갔다 하지 않게)
+function nearOrb() {
+  let b = null, bd = 1e9; const D = o => Math.hypot(o.x - P.x, o.z - P.z) + 2.5 * Math.abs(o.y - P.y); // 언덕 위는 그만큼 멀게 쳐요
+  for (const o of ORBS) if (o.alive && !o.sky) { const d = D(o); if (d < bd) { bd = d; b = o; } }
+  if (!nearO || !nearO.alive || !b || D(nearO) > bd + 12) nearO = b; return nearO;
+}
 function updateHUD(dt, t) {
   put('carry', P.carry); put('deliv', P.deliv); put('speed', Math.round(Math.abs(P.v) * 3.6));
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
@@ -1851,11 +1904,14 @@ function updateHUD(dt, t) {
     for (const p of PLACES) if (!p.got && Math.hypot(P.x - p.x, P.z - p.z) < p.r) { p.got = true; toast(`${p.short} 도장을 받았어요`); sfx('stamp'); drawStamps(); try { localStorage.setItem(STAMP_KEY, JSON.stringify(PLACES.filter(q => q.got).map(q => q.name))); } catch (e) { } }
     drawMini();
   }
-  const g = $('guide');
-  if (P.carry > 0) {
-    g.classList.add('on'); const dx = WELL.x - P.x, dz = WELL.z - P.z, ang = Math.atan2(dx, -dz) + P.yaw; // 화면 기준
-    $('guideArrow').style.transform = `rotate(${ang}rad)`; $('guideText').textContent = `샘까지 ${Math.round(Math.hypot(dx, dz))}m`;
-  } else g.classList.remove('on');
+  // 별빛을 들고 있으면 샘 쪽을(다섯 개까지는 바로 옆 별빛을), 빈손이면 가장 가까운 별빛 쪽을 가리켜요(학교 안에서는 숨겨요)
+  const g = $('guide'), no = INSIDE > 0 ? null : nearOrb(), to = INSIDE > 0 ? null : P.carry > 0 && !(P.carry < 5 && no && Math.hypot(no.x - P.x, no.z - P.z) < 30) ? WELL : no; g.classList.toggle('on', !!to);
+  if (to) {
+    // 학교 담장 안과 밖으로 갈려 있으면 먼저 정문을 가리켜요
+    const inS = inSchool(P.x, P.z), gate = P.flyT <= 0 && inS !== inSchool(to.x, to.z);
+    const dx = (gate ? GATE.x + (inS ? 5 : -5) : to.x) - P.x, dz = (gate ? GATE.z : to.z) - P.z, ang = Math.atan2(dx, -dz) + P.yaw; // 화면 기준
+    $('guideArrow').style.transform = `rotate(${ang}rad)`; put('guideText', `${gate ? '정문' : to === WELL ? '샘' : '별빛'}까지 ${Math.round(Math.hypot(dx, dz))}m`);
+  }
 }
 const clock = new THREE.Clock(); let T = 0, frames = 0;
 function loop() {

@@ -15,8 +15,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js" crossorigin>
-<link rel="modulepreload" href="game.js?v=6">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="modulepreload" href="game.js?v=7">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="pre loading">
 <div id="view"></div>
@@ -62,7 +62,7 @@
 <div class="hud hidden" id="mpChip"><span class="mpi">👥</span><span id="mpTxt">친구 찾는 중…</span></div>
 <div class="hud hidden" id="mpList"></div>
 <div class="hud" id="toast"></div>
-<div class="hud" id="guide"><span id="guideArrow">▲</span><span id="guideText"></span></div>
+<div class="hud" id="guide"><span id="guideArrow"><svg viewBox="0 0 20 24" width="17" height="21" aria-hidden="true"><path d="M10 1l8.5 21L10 17 1.5 22z" fill="#18305a"/></svg></span><span id="guideText"></span></div>
 <canvas class="hud" id="mini" width="200" height="200"></canvas>
 <div class="hud" id="tools">
   <button id="bMode" title="낮·밤 (N)">☾</button>
@@ -129,6 +129,6 @@
 <script src="mapdata.js"></script>
 <script src="shops.js"></script>
 <script src="quiz.js"></script>
-<script type="module" src="game.js?v=6"></script>
+<script type="module" src="game.js?v=7"></script>
 </body>
 </html>
